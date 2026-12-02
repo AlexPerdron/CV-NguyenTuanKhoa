@@ -1,0 +1,142 @@
+body {
+  background-color: #f4f0e6;
+  background-image: radial-gradient(rgba(35, 64, 120, 0.06) 1px, transparent 0);
+  background-size: 20px 20px;
+  color: #1e242b;
+}
+
+/* Envelope / Letter Unfold Animation */
+.letter-container {
+  perspective: 1200px;
+}
+.letter-card {
+  transform-origin: top center;
+  transition: all 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.letter-locked {
+  max-height: 290px;
+  overflow: hidden;
+}
+.letter-unlocked {
+  max-height: 1400px;
+}
+
+/* Polaroid hover lift */
+.polaroid-card {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease;
+}
+.polaroid-card:hover {
+  transform: translateY(-6px) rotate(0deg) scale(1.02) !important;
+  box-shadow: 0 20px 35px -10px rgba(35, 64, 120, 0.22);
+  z-index: 20;
+}
+
+/* Fade-in utility */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: fadeUp 0.6s ease forwards;
+}
+
+/* Aligned Envelope Flap, Hidden Pre-Content & Corner Fold Close */
+.envelope-wrapper {
+  perspective: 1400px;
+}
+
+.envelope-flap {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 136px;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease 0.2s;
+  z-index: 30;
+}
+
+.envelope-open .envelope-flap {
+  transform: rotateX(170deg) translateY(-10px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.envelope-seal {
+  top: 88px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity 0.3s ease,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 35;
+}
+
+.envelope-open .envelope-seal {
+  opacity: 0;
+  transform: translate(-50%, -80%) scale(0.5);
+  pointer-events: none;
+}
+
+/* Closed state: compact envelope front, content completely hidden */
+.letter-sheet {
+  min-height: 290px;
+  max-height: 290px;
+  overflow: hidden;
+  transition:
+    max-height 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s,
+    padding-top 0.5s ease 0.2s;
+}
+
+.letter-sheet .letter-content {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition:
+    opacity 0.45s ease 0.35s,
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
+}
+
+/* Open state: flap gone, letter expands, full content visible */
+.envelope-open .letter-sheet {
+  max-height: 1600px;
+  overflow: visible;
+}
+
+.envelope-open .letter-sheet .letter-content {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.envelope-open .envelope-closed-cta {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Top-right folded corner triangle to close the letter */
+.paper-fold-close {
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+  opacity: 0;
+  transform: scale(0.85);
+  pointer-events: none;
+  transition:
+    opacity 0.35s ease 0.35s,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
+}
+
+.envelope-open .paper-fold-close {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
