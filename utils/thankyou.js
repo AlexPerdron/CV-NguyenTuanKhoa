@@ -1,10 +1,13 @@
 const LETTERS_PATH = './assets/keepsake/letters.json';
 const PHOTOS_PATH = './assets/keepsake/photos.json';
 const DEFAULT_GUEST_KEY = 'baominh';
+const DEFAULT_DRIVE_URL =
+  'https://drive.google.com/drive/folders/1eDK1JsWVVcAuR--_6i11wP-XWjYmES8t?usp=drive_link';
 
 let LETTERS_DB = {};
 let PHOTOS_DB = [];
 let isGuestLocked = false;
+let currentDriveUrl = DEFAULT_DRIVE_URL;
 
 function normalizeKey(str = '') {
   return str.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -74,55 +77,38 @@ function renderGuestButtons() {
     return;
   }
 
-  const chips = entries.map(([key, item]) => {
-    const label = item?.displayName || key;
-    const safeKey = key.replace(/'/g, "\\'");
-    return `
-      <button
-        type="button"
-        data-guest-key="${key}"
-        onclick="selectGuest('${safeKey}')"
-        class="guest-chip text-xs bg-white text-navy border border-navy/20 px-3.5 py-1.5 rounded-lg hover:bg-navy hover:text-cream transition cursor-pointer"
-      >
-        ${label}
-      </button>
-    `;
-  });
-
-  chips.push(`
-    <button
-      type="button"
-      data-guest-key="__default__"
-      onclick="selectGuest('Bạn', { forceDefault: true })"
-      class="guest-chip text-xs bg-paper text-ink/75 border border-dashed border-navy/30 px-3.5 py-1.5 rounded-lg hover:bg-navy hover:text-cream transition cursor-pointer"
-    >
-      Thư chung
-    </button>
-  `);
-
-  container.innerHTML = chips.join('');
+  container.innerHTML = entries
+    .map(([key, item]) => {
+      const label = item?.displayName || key;
+      const safeKey = key.replace(/'/g, "\\'");
+      return `
+        <button
+          type="button"
+          data-guest-key="${key}"
+          onclick="selectGuest('${safeKey}')"
+          class="guest-chip text-xs bg-white text-navy border border-navy/20 px-3.5 py-1.5 rounded-lg hover:bg-navy hover:text-cream transition cursor-pointer"
+        >
+          ${label}
+        </button>
+      `;
+    })
+    .join('');
 }
 
-function highlightActiveGuestButton(matchedKey, isDefault = false) {
-  const activeKey = isDefault ? '__default__' : matchedKey;
+function highlightActiveGuestButton(matchedKey) {
   document.querySelectorAll('.guest-chip').forEach((btn) => {
-    const isMatch = activeKey && btn.dataset.guestKey === activeKey;
+    const isMatch = matchedKey && btn.dataset.guestKey === matchedKey;
     if (isMatch) {
       btn.classList.add('bg-navy', 'text-cream', 'border-navy');
-      btn.classList.remove('bg-white', 'bg-paper', 'text-navy', 'text-ink/75');
+      btn.classList.remove('bg-white', 'text-navy');
     } else {
       btn.classList.remove('bg-navy', 'text-cream', 'border-navy');
-      if (btn.dataset.guestKey === '__default__') {
-        btn.classList.add('bg-paper', 'text-ink/75');
-      } else {
-        btn.classList.add('bg-white', 'text-navy');
-      }
+      btn.classList.add('bg-white', 'text-navy');
     }
   });
 }
 
-// Khóa giao diện chọn người khác sau khi đã chọn hoặc mở bằng ?guest=xxx
-function lockGuestSelection(displayName, { fromUrl = false } = {}) {
+function lockGuestSelection() {
   isGuestLocked = true;
 
   const pickerBox = document.getElementById('guest-picker-box');
@@ -130,13 +116,19 @@ function lockGuestSelection(displayName, { fromUrl = false } = {}) {
     pickerBox.classList.add('hidden');
   }
 
-  // Vô hiệu hóa nút mở modal chọn người ở header
   const navBtn = document.getElementById('nav-guest-btn');
   if (navBtn) {
     navBtn.disabled = true;
     navBtn.classList.add('opacity-70', 'cursor-default');
     navBtn.classList.remove('hover:bg-navy-dark', 'cursor-pointer');
   }
+}
+
+function updateDriveLinks(driveUrl) {
+  currentDriveUrl = (driveUrl || '').trim() || DEFAULT_DRIVE_URL;
+  document.querySelectorAll('[data-guest-drive-link]').forEach((el) => {
+    el.href = currentDriveUrl;
+  });
 }
 
 function applyLetterData(entry, fallbackName) {
@@ -162,28 +154,28 @@ function applyLetterData(entry, fallbackName) {
     bodyEl.innerHTML = paragraphs.map((p) => `<p>${p}</p>`).join('');
   }
 
+  updateDriveLinks(entry?.photoLink);
+
   return displayName;
 }
 
 function selectGuest(
   rawName,
-  { shouldScroll = true, forceDefault = false, fromUrl = false } = {}
+  { shouldScroll = true, fromUrl = false } = {}
 ) {
   if (isGuestLocked && !fromUrl) return;
 
   const trimmed = String(rawName || '').trim();
   if (!trimmed) return;
 
-  const found = !forceDefault ? findLetterEntry(trimmed) : null;
+  const found = findLetterEntry(trimmed);
   const matchedKey = found ? found.key : null;
   const entry = found ? found.entry : null;
-  const isDefault = !entry;
 
-  highlightActiveGuestButton(matchedKey, isDefault);
-  const resolvedName = applyLetterData(entry, trimmed, { isDefault });
-  lockGuestSelection(resolvedName, { fromUrl });
+  highlightActiveGuestButton(matchedKey);
+  applyLetterData(entry, trimmed);
+  lockGuestSelection();
 
-  // Cập nhật URL query ?guest=... nếu chọn từ nút/modal để dễ copy link nếu cần
   if (!fromUrl && window.history?.replaceState) {
     const url = new URL(window.location.href);
     const paramValue = matchedKey || encodeURIComponent(trimmed);
@@ -282,7 +274,7 @@ async function loadPhotosFromJson() {
         title: item.title || 'Graduation Memory',
         subtitle: item.subtitle || `0${idx + 1} / 29·11·2026`,
         url: item.url,
-        driveUrl: item.driveUrl || 'https://drive.google.com',
+        driveUrl: item.driveUrl || '',
       }));
   } catch (err) {
     console.warn(`Could not load ${PHOTOS_PATH}:`, err);
@@ -321,11 +313,64 @@ function renderPhotos(filter = 'all') {
 function openLightbox(id) {
   const photo = PHOTOS_DB.find((p) => p.id === id);
   if (!photo) return;
-  document.getElementById('lightbox-img').src = photo.url;
+
+  const imgEl = document.getElementById('lightbox-img');
+  const dlEl = document.getElementById('lightbox-drive-link');
+
+  imgEl.src = photo.url;
+  imgEl.dataset.filename = `${toSlugKey(photo.title) || `photo-${photo.id}`}`;
   document.getElementById('lightbox-caption').textContent = photo.title;
   document.getElementById('lightbox-sub').textContent = photo.subtitle;
-  document.getElementById('lightbox-drive-link').href = photo.driveUrl;
+
+  if (dlEl) {
+    dlEl.dataset.downloadUrl = photo.url;
+    dlEl.dataset.fallbackUrl = photo.driveUrl || currentDriveUrl;
+    dlEl.href = photo.url;
+  }
+
   document.getElementById('lightbox-modal').classList.remove('hidden');
+}
+
+async function downloadLightboxImage(event) {
+  if (event) event.preventDefault();
+
+  const imgEl = document.getElementById('lightbox-img');
+  const dlEl = document.getElementById('lightbox-drive-link');
+  const src = imgEl?.currentSrc || imgEl?.src || dlEl?.dataset.downloadUrl || '';
+  const fallbackUrl = dlEl?.dataset.fallbackUrl || src;
+
+  if (!src) return;
+
+  try {
+    const res = await fetch(src, { mode: 'cors' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const blob = await res.blob();
+    const extFromMime = (blob.type.split('/')[1] || 'jpg')
+      .split('+')[0]
+      .replace('jpeg', 'jpg');
+    const extFromUrl = src.split('?')[0].split('.').pop()?.toLowerCase();
+    const ext = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(extFromUrl)
+      ? extFromUrl
+      : extFromMime;
+
+    const baseName = imgEl?.dataset.filename || 'graduation-memory';
+    const blobUrl = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = `${baseName}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  } catch (err) {
+    console.warn('Direct fetch download blocked or failed, opening fallback:', err);
+    if (fallbackUrl) {
+      window.open(fallbackUrl, '_blank', 'noopener');
+    }
+  }
 }
 
 function closeLightbox() {
@@ -402,10 +447,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   } else {
     const defaultPair = findLetterEntry(DEFAULT_GUEST_KEY);
     if (defaultPair) {
-      highlightActiveGuestButton(defaultPair.key, false);
-      applyLetterData(defaultPair.entry, defaultPair.entry.displayName, {
-        isDefault: false,
-      });
+      highlightActiveGuestButton(defaultPair.key);
+      applyLetterData(defaultPair.entry, defaultPair.entry.displayName);
+    } else {
+      updateDriveLinks(DEFAULT_DRIVE_URL);
     }
   }
 });

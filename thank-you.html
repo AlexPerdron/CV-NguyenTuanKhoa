@@ -67,7 +67,8 @@
             >The Memories</a
           >
           <a
-            href="https://drive.google.com/drive/folders/1yU0-ifA6Q13aiy5COT6ia2GI7H6bWmFv?usp=drive_link"
+            data-guest-drive-link
+            href="https://drive.google.com/drive/folders/1eDK1JsWVVcAuR--_6i11wP-XWjYmES8t?usp=drive_link"
             target="_blank"
             rel="noopener"
             class="hover:text-navy font-semibold transition inline-flex items-center gap-1"
@@ -151,7 +152,7 @@
           >
             <div class="aspect-[4/3] bg-slate-tint overflow-hidden">
               <img
-                src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=80"
+                src="./assets/thumbnail.JPG"
                 alt="Graduation celebration"
                 class="w-full h-full object-cover"
               />
@@ -361,9 +362,9 @@
             </p>
           </div>
 
-          <!-- Google Drive High-Res Archive Link -->
           <a
-            href="https://drive.google.com/drive/folders/1yU0-ifA6Q13aiy5COT6ia2GI7H6bWmFv?usp=drive_link"
+            data-guest-drive-link
+            href="https://drive.google.com/drive/folders/1eDK1JsWVVcAuR--_6i11wP-XWjYmES8t?usp=drive_link"
             target="_blank"
             rel="noopener"
             class="inline-flex items-center gap-2 bg-paper border border-navy text-navy text-xs uppercase tracking-widest px-5 py-3 font-semibold hover:bg-navy hover:text-cream transition self-start md:self-auto"
@@ -436,12 +437,11 @@
           <a
             id="lightbox-drive-link"
             href="#"
-            target="_blank"
-            rel="noopener"
-            class="bg-navy text-cream text-xs uppercase tracking-widest px-4 py-2.5 hover:bg-navy-dark transition inline-flex items-center gap-1.5"
+            onclick="downloadLightboxImage(event)"
+            class="bg-navy text-cream text-xs uppercase tracking-widest px-4 py-2.5 hover:bg-navy-dark transition inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <span>Download Original</span>
-            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            <span>Download Image</span>
+            <i data-lucide="download" class="w-4 h-4"></i>
           </a>
         </div>
       </div>
